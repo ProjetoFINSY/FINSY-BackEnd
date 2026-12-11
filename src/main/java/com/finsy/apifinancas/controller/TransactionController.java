@@ -1,6 +1,7 @@
 package com.finsy.apifinancas.controller;
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -33,61 +34,46 @@ public class TransactionController {
     private final TransactionService transactionService;
     private final UserService userService;
 
-    /** GET /transactions. Chamado pelo Angular (TransactionService.findAll) ao abrir a tela de transações. */
-    @GetMapping
-    public List<TransactionResponseDTO> findAll(
-            @AuthenticationPrincipal OAuth2User principal,
-            OAuth2AuthenticationToken authentication) {
-
+    // GET /transactions. Chamado pelo Angular (TransactionService.listTransactions) ao abrir a tela de transações.
+    @GetMapping("/findAll")
+    public List<TransactionResponseDTO> listTransactions(@AuthenticationPrincipal OAuth2User principal,
+                                                         OAuth2AuthenticationToken authentication) {
         User user = userService.getAuthenticatedUser(principal, authentication);
-        return transactionService.findAllByUser(user).stream()
-                .map(TransactionResponseDTO::new)
-                .toList();
+        return transactionService.findAllTransactionsByUser(user);
     }
 
-    /** GET /transactions/{id}. Chamado ao abrir uma transação específica. */
-    @GetMapping("/{id}")
-    public TransactionResponseDTO findById(
-            @PathVariable Long id,
-            @AuthenticationPrincipal OAuth2User principal,
-            OAuth2AuthenticationToken authentication) {
-
+    // GET /transactions/{id}. Chamado ao abrir uma transação específica.
+    @GetMapping("/findById/{id}")
+    public TransactionResponseDTO findById(@PathVariable Long id, @AuthenticationPrincipal OAuth2User principal,
+                                           OAuth2AuthenticationToken authentication) {
         User user = userService.getAuthenticatedUser(principal, authentication);
-        return new TransactionResponseDTO(transactionService.findByIdAndUser(id, user));
+        return transactionService.findByIdAndUser(id, user);
     }
 
     /** POST /transactions. Chamado pelo formulário de nova transação. */
-    @PostMapping
+    @PostMapping("")
     @ResponseStatus(HttpStatus.CREATED)
-    public TransactionResponseDTO create(
-            @RequestBody TransactionRequestDTO dto,
-            @AuthenticationPrincipal OAuth2User principal,
-            OAuth2AuthenticationToken authentication) {
-
+    public TransactionResponseDTO create(@Valid @RequestBody TransactionRequestDTO dto,
+                                         @AuthenticationPrincipal OAuth2User principal,
+                                         OAuth2AuthenticationToken authentication) {
         User user = userService.getAuthenticatedUser(principal, authentication);
-        return new TransactionResponseDTO(transactionService.create(dto, user));
+        return transactionService.create(dto, user);
     }
 
     /** PUT /transactions/{id}. Chamado pelo formulário ao editar uma transação existente. */
     @PutMapping("/{id}")
-    public TransactionResponseDTO update(
-            @PathVariable Long id,
-            @RequestBody TransactionRequestDTO dto,
-            @AuthenticationPrincipal OAuth2User principal,
-            OAuth2AuthenticationToken authentication) {
-
+    public TransactionResponseDTO update(@PathVariable Long id, @RequestBody TransactionRequestDTO dto,
+                                         @AuthenticationPrincipal OAuth2User principal,
+                                         OAuth2AuthenticationToken authentication) {
         User user = userService.getAuthenticatedUser(principal, authentication);
-        return new TransactionResponseDTO(transactionService.update(id, dto, user));
+        return transactionService.update(id, dto, user);
     }
 
     /** DELETE /transactions/{id}. Chamado pelo botão de excluir na listagem. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(
-            @PathVariable Long id,
-            @AuthenticationPrincipal OAuth2User principal,
-            OAuth2AuthenticationToken authentication) {
-
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal OAuth2User principal,
+                       OAuth2AuthenticationToken authentication) {
         User user = userService.getAuthenticatedUser(principal, authentication);
         transactionService.delete(id, user);
     }
